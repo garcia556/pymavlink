@@ -27,7 +27,11 @@ gtest-all.o: $(GTESTSRC)
 mavtest_%: mtest.cpp gtest-all.o $(foreach d,$(DIALECTS),$(GENDIR)/$(d)/$(d).hpp)
 	$(CXX) $(CXXFLAGS) $(GTESTINC) -I $(GENDIR)/$* -o $@ $< gtest-all.o
 
+test_message: mtest.cpp gtest-all.o
+	$(CXX) $(CXXFLAGS) $(GTESTINC) -I $(GENDIR) -I ./message -o $@ $< gtest-all.o
+
 run_tests: deps $(TARGETS)
+	./test_message
 	for f in $(TARGETS); do \
 		./$$f; \
 	done
