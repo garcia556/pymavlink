@@ -58,7 +58,8 @@ def test_wlua(request, tmp_path, snapshot, mdef, pcap):
     files = request.path.parent / "resources"
     lua_filepath = generate_wlua(files / mdef, tmp_path)
 
-    packet_file = files / pcap
+    packet_file = tmp_path / pcap
+    shutil.copyfile(files / pcap, packet_file)
     no_such_dir = tmp_path / "empty"
     tshark = shutil.which("tshark")
     if tshark is None:
@@ -96,6 +97,8 @@ def test_wlua(request, tmp_path, snapshot, mdef, pcap):
     # This doesn't lose any info we really care about.
     stdout_lines = actual.stdout.splitlines()
     for i in range(len(stdout_lines)):
+        # TShark 4.6 adds the record type to the frame summary.
+        stdout_lines[i] = re.sub(r"^(Frame \d+: )Packet, (?=\d+ bytes on wire)", r"\1", stdout_lines[i])
         if re.search(r"[0-9a-f]{60}", stdout_lines[i]):
             stdout_lines[i] = stdout_lines[i][:72]
     truncated_stdout = '\n'.join(stdout_lines) + '\n'
