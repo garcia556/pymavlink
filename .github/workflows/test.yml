@@ -65,6 +65,8 @@ jobs:
         run: |
           ./test_generate_all.sh
       - name : Test generators
+        env:
+          GTEST_STD: ${{ matrix.os == 'ubuntu-22.04' && 'c++11' || 'c++17' }}
         run: |
           ./test_generator.sh
 

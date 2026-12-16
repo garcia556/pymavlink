@@ -191,6 +191,24 @@ Notes:
   - This feature _updates_ the default definitions. You can use it to change the name-to-number mapping for a mode, but you completely can't remove an existing mapping.
 
 
+## C++ generator tests
+
+The generated MAVLink C++ library supports C++11. CI builds and runs a
+standalone message round-trip test and the standalone diagnostics under C++11
+on Ubuntu 22.04, 24.04 and 26.04. The functional tests use each distribution's
+GoogleTest package. Its language requirements apply only to targets that use
+GoogleTest.
+
+To run the generator tests locally, install pymavlink, Make, a C++ compiler
+and `libgtest-dev`. From the repository root, set `MDEF` to the MAVLink
+`message_definitions` directory if it differs from `../message_definitions`.
+Use the command for your Ubuntu release:
+
+| Ubuntu | Command |
+| --- | --- |
+| 22.04 | `./test_generator.sh` |
+| 24.04 or 26.04 | `GTEST_STD=c++17 ./test_generator.sh` |
+
 # License
 ---------
 

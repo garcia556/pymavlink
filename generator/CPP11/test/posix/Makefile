@@ -1,6 +1,9 @@
 
 CXX ?= g++
 CXXFLAGS ?= -std=c++11 -g -O0 -Wall -pthread
+# Keep caller-supplied flags, replacing only the language standard for GoogleTest.
+GTEST_STD ?= $(patsubst -std=%,%,$(lastword $(filter -std=%,$(CXXFLAGS))))
+GTEST_CXXFLAGS = $(filter-out -std=%,$(CXXFLAGS)) -std=$(or $(GTEST_STD),c++11)
 GENDIR ?= ../../include_v2.0
 GTESTSRC ?= /usr/src/gtest/src/gtest-all.cc
 MSGDEFDIR ?= ../../../../../message_definitions/v1.0
@@ -10,13 +13,18 @@ MSGDEFDIR ?= ../../../../../message_definitions/v1.0
 DIALECTS := $(notdir $(patsubst %/mavlink.h,%,$(wildcard $(GENDIR)/*/mavlink.h)))
 TARGETS := $(foreach d,$(DIALECTS),mavtest_$(d))
 
-all: run_tests test_diagnostics test_diagnostics_positive test_gtestsuite_diagnostics test_gtestsuite_diagnostics_skipwip
+all: test_cpp11 run_tests test_diagnostics test_diagnostics_positive test_gtestsuite_diagnostics test_gtestsuite_diagnostics_skipwip
+
+.PHONY: test_cpp11
+test_cpp11: test_cpp11.cpp $(GENDIR)/all/all.hpp
+	$(CXX) $(filter-out -std=%,$(CXXFLAGS)) -std=c++11 -I $(GENDIR)/all -o $@ $<
+	./$@
 
 gtest-all.o: $(GTESTSRC)
-	$(CXX) $(CXXFLAGS) -I"$(dir $(GTESTSRC))../" -c -o $@ $<
+	$(CXX) $(GTEST_CXXFLAGS) -I"$(dir $(GTESTSRC))../" -c -o $@ $<
 
 mavtest_%: mtest.cpp gtest-all.o $(foreach d,$(DIALECTS),$(GENDIR)/$(d)/$(d).hpp)
-	$(CXX) $(CXXFLAGS) -I $(GENDIR)/$* -o $@ $< gtest-all.o
+	$(CXX) $(GTEST_CXXFLAGS) -I $(GENDIR)/$* -o $@ $< gtest-all.o
 
 run_tests: $(TARGETS)
 	for f in $(TARGETS); do \
@@ -62,15 +70,15 @@ test_diagnostics_positive: test_diagnostics_positive.cpp check_diagnostics_fire.
 # common: it needs at least one WIP message, and common's WIP messages
 # change as they are promoted upstream.
 test_gtestsuite_diagnostics: test_gtestsuite_diagnostics.cpp gtest-all.o $(GENDIR)/common/common.hpp run_gtest_count.sh
-	$(CXX) $(CXXFLAGS) -Werror -Wno-address-of-packed-member -I $(GENDIR)/common -o $@ test_gtestsuite_diagnostics.cpp gtest-all.o
+	$(CXX) $(GTEST_CXXFLAGS) -Werror -Wno-address-of-packed-member -I $(GENDIR)/common -o $@ test_gtestsuite_diagnostics.cpp gtest-all.o
 	./run_gtest_count.sh $(GENDIR)/common/gtestsuite.hpp all $@
 
 test_gtestsuite_diagnostics_skipwip: test_gtestsuite_diagnostics_skipwip.cpp gtest-all.o $(GENDIR)/wip_deprecated_superseded/wip_deprecated_superseded.hpp run_gtest_count.sh
-	$(CXX) $(CXXFLAGS) -Werror -Wno-address-of-packed-member -I $(GENDIR)/wip_deprecated_superseded -o $@ test_gtestsuite_diagnostics_skipwip.cpp gtest-all.o
+	$(CXX) $(GTEST_CXXFLAGS) -Werror -Wno-address-of-packed-member -I $(GENDIR)/wip_deprecated_superseded -o $@ test_gtestsuite_diagnostics_skipwip.cpp gtest-all.o
 	./run_gtest_count.sh $(GENDIR)/wip_deprecated_superseded/gtestsuite.hpp skipwip $@
 
 clean:
-	rm -f gtest-all.o $(TARGETS) test_diagnostics test_gtestsuite_diagnostics test_gtestsuite_diagnostics_skipwip
+	rm -f gtest-all.o $(TARGETS) test_cpp11 test_diagnostics test_gtestsuite_diagnostics test_gtestsuite_diagnostics_skipwip
 
 gen: $(wildcard $(MSGDEFDIR)/*.xml)
 	mkdir -p $(GENDIR)

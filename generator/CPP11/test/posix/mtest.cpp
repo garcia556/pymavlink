@@ -10,6 +10,7 @@
  *  - by changing "common" to other dialect may select another messages
  */
 
+#include <iomanip>
 #include <iostream>
 #include <array>
 
