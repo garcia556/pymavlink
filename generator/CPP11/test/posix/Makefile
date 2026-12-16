@@ -26,9 +26,10 @@ gtest-all.o: $(GTESTSRC)
 mavtest_%: mtest.cpp gtest-all.o $(foreach d,$(DIALECTS),$(GENDIR)/$(d)/$(d).hpp)
 	$(CXX) $(GTEST_CXXFLAGS) -I $(GENDIR)/$* -o $@ $< gtest-all.o
 
+.PHONY: run_tests
 run_tests: $(TARGETS)
 	for f in $(TARGETS); do \
-		./$$f; \
+		./$$f || exit $$?; \
 	done
 
 # Regression test: with every diagnostic macro opted-in, the generated
